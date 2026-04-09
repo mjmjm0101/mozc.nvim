@@ -6,6 +6,11 @@ Neovim 向け Mozc IME プラグイン。インサートモード中に日本語
 よって私のお遊び用のプラグインの域を出ないということをご理解ください。
 
 
+## DEMO
+
+![demo](https://github.com/user-attachments/assets/5715fe33-b50b-4698-b1e1-710ff5cb2593)
+
+
 ## 必要要件
 
 - Neovim 0.10 以上
