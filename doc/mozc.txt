@@ -1,0 +1,226 @@
+*mozc.txt*  Neovim 向け Mozc IME プラグイン
+
+==============================================================================
+CONTENTS                                                        *mozc-contents*
+
+  1. 概要                  |mozc-overview|
+  2. mozc_emacs_helper     |mozc-binary|
+  3. セットアップ          |mozc-setup|
+  4. 設定                  |mozc-config|
+  5. キー操作              |mozc-keys|
+  6. コマンド              |mozc-commands|
+  7. ハイライト            |mozc-highlights|
+  8. ステータス            |mozc-status|
+
+==============================================================================
+1. 概要                                                         *mozc-overview*
+
+mozc.nvim はインサートモード中に Mozc による日本語入力を提供するプラグインです。
+blink.cmp などの補完プラグインとは独立して動作します。
+
+必要要件:
+  - Neovim 0.10 以上
+  - Mozc エンジン（事前インストールが必要）
+    - macOS: Mozc または Google 日本語入力
+    - Linux: mozc パッケージ（例: `sudo apt install mozc-server`）
+  - `mozc_emacs_helper` バイナリ（|:MozcInstall| で自動取得）
+
+==============================================================================
+2. mozc_emacs_helper                                              *mozc-binary*
+
+mozc.nvim は Mozc プロジェクトが提供する `mozc_emacs_helper` バイナリを通じて
+Mozc エンジンと通信します。このバイナリは Mozc リポジトリをソースからビルドした
+ものを GitHub Releases で配布しています。
+
+インストール ~
+
+  |:MozcInstall| を実行すると GitHub Releases から自動的にダウンロードされ、
+  プラグインディレクトリの `bin/mozc_emacs_helper` に配置されます。
+
+対応プラットフォーム ~
+
+  - macOS (Apple Silicon / arm64)
+  - Linux x86_64
+  - Linux arm64
+
+ライセンス ~
+
+  `mozc_emacs_helper` は BSD 3-Clause ライセンスのもとで配布されています。
+  詳細は NOTICE ファイルを参照してください。
+
+  Mozc プロジェクト: https://github.com/google/mozc
+
+==============================================================================
+3. セットアップ                                                   *mozc-setup*
+
+lazy.nvim での例: >lua
+  {
+    'mjmjm0101/mozc.nvim',
+    build = function() require('mozc.install').install() end,
+    config = function()
+      require('mozc').setup({
+        toggle_key = '<C-CR>',
+      })
+    end,
+  }
+<
+インストール後に |:MozcInstall| を実行して `mozc_emacs_helper` バイナリを
+取得してください。
+
+==============================================================================
+4. 設定                                                          *mozc-config*
+
+`require('mozc').setup(opts)` に渡すオプション:
+
+  toggle_key    ~
+    日本語入力モードのトグルキー。デフォルトは `nil`（手動で
+    |:MozcEnable| / |:MozcDisable| を使う）。
+    `<C-CR>` を使うには Kitty キーボードプロトコル対応ターミナルが必要です。
+
+  enable_key    ~
+    日本語入力 ON のキー。デフォルト: `nil`
+
+  disable_key   ~
+    日本語入力 OFF のキー。デフォルト: `nil`
+
+  border        ~
+    候補ポップアップのボーダー。|nvim_open_win()| の `border` と同じ値。
+    デフォルト: `"none"`
+
+  winblend      ~
+    候補ポップアップの透明度。0（不透明）〜 100（完全透明）。
+    デフォルト: `0`
+
+  highlights    ~
+    ハイライトグループの上書きテーブル。キーはグループ名、値はハイライト
+    スペック（テーブル）またはリンク先グループ名（文字列）。
+    デフォルト: `{}`
+>lua
+    highlights = {
+      MozcCandidate         = { bg = '#1e1e2e' },
+      MozcCandidateSelected = 'PmenuSel',
+      MozcCandidateDetail   = 'Comment',
+      MozcIndicator         = { bg = '#3e3e5e', fg = '#ffffff', bold = true },
+    }
+<
+  keys          ~
+    候補ナビゲーションキーのテーブル: >lua
+      keys = {
+        next_candidate = { '<Space>', '<Down>' },
+        prev_candidate = { '<Up>' },
+      }
+<
+    `<CR>` および `<Esc>` はハードコードされており変更できません。
+
+==============================================================================
+5. キー操作                                                       *mozc-keys*
+
+日本語入力 ON 中のインサートモードでのキー操作:
+
+  `a`–`z`          入力・変換候補取得
+  `<Space>`        変換 / 次候補
+                   プリエディットが空の場合は全角スペース（　）を挿入
+  `<S-Space>`      全角スペースを挿入（変換中なら確定してから挿入）
+  `<Down>`         次候補（変換中）/ 通常のカーソル移動（未入力時）
+  `<Up>`           前候補（変換中）/ 通常のカーソル移動（未入力時）
+  `<Tab>`          次候補（変換中）/ 変換開始（入力中）/ 通常の Tab（未入力時）
+  `<S-Tab>`        前候補（変換中）/ 通常の S-Tab（その他）
+  `<CR>`           確定。プリエディットが空の場合は通常の改行
+  `<BS>`           一文字削除
+  `<C-w>`          単語削除。プリエディットが空の場合は通常の `<C-w>`
+  `<Left>`         プリエディット内カーソルを左へ（変換中は文節左移動）
+  `<Right>`        プリエディット内カーソルを右へ（変換中は文節右移動）
+  `<S-Left>`       変換範囲を縮小（変換中のみ）
+  `<S-Right>`      変換範囲を拡大（変換中のみ）
+  `<F6>`–`<F10>`   文字種変換（ひらがな / カタカナ / 半角 / 全角英数 / 半角英数）
+  `1`–`9`          候補を番号で直接選択（変換中 / 予測変換中）
+  `<Esc>`          日本語入力モードを維持したままノーマルモードへ戻る
+                   次にインサートモードに入ると自動的に日本語入力が復元される
+
+==============================================================================
+6. コマンド                                                     *mozc-commands*
+
+*:MozcInstall*
+    GitHub Releases から `mozc_emacs_helper` バイナリをダウンロードして
+    プラグインの `bin/` ディレクトリにインストールします。
+
+*:MozcStatus*
+    `mozc_emacs_helper` のインストール状態を表示します。
+
+*:MozcEnable*
+    日本語入力モードを ON にします。
+
+*:MozcDisable*
+    日本語入力モードを OFF にします。
+
+*:MozcToggle*
+    日本語入力モードをトグルします。
+
+*:MozcDebugOn*
+    mozc_emacs_helper との送受信ログの収集を開始します。
+
+*:MozcDebugOff*
+    ログ収集を停止します。
+
+*:MozcDebugLog*
+    収集したログをスクラッチバッファに表示します。
+    ログが空の場合は収集を開始してから操作するよう促します。
+
+*:MozcDebugClear*
+    収集したログをクリアします。
+
+==============================================================================
+7. ハイライト                                                 *mozc-highlights*
+
+以下のハイライトグループを上書きして外観をカスタマイズできます。
+`setup()` の `highlights` オプション（|mozc-config|）か、カラースキーム側で
+定義してください。
+
+*MozcCandidate*
+    候補ポップアップの背景色。
+    デフォルト: `Normal` の背景色からわずかにずらした色を自動生成。
+
+*MozcCandidateSelected*
+    選択中の候補行。
+    デフォルト: `Visual` にリンク。
+
+*MozcCandidateExtend*
+    「そのほかの文字種」行の文字色。
+    デフォルト: `NormalFloat` の fg を 75% に暗くした色を自動生成。
+
+*MozcCandidateDetail*
+    候補の詳細テキストおよびステータス行（ページ情報）。
+    デフォルト: `NonText` にリンク。
+
+*MozcPreedit*
+    プリエディット（未確定入力）文字のスタイル。
+    デフォルト: 下線 + fg `#88aaff`
+
+*MozcPreeditSelected*
+    変換中のプリエディット文字（選択セグメント）のスタイル。
+    デフォルト: 下線 + 太字 + fg `#ffcc00`
+
+*MozcIndicator*
+    IME ON/OFF 切り替え時にカーソル付近に短時間表示されるインジケーター。
+    デフォルト: `Normal` の bg/fg を白または黒方向へ 20% 移動した色を
+    自動生成。
+
+==============================================================================
+8. ステータスライン                                              *mozc-status*
+
+`require('mozc').status()` でステータス文字列を取得できます:
+
+  `"[JP]"`   日本語入力中
+  `"[変換]"` 候補選択中
+  `""`       OFF
+
+lualine での例: >lua
+  require('lualine').setup({
+    sections = {
+      lualine_a = { { require('mozc').status } },
+    },
+  })
+<
+
+==============================================================================
+vim:tw=78:ts=8:ft=help:norl:
